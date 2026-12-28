@@ -28,6 +28,25 @@ import xbmcplugin
 import utils
 
 
+def _set_video_info(list_item, info):
+    """Use the video tag setters added in Kodi 20, keeping Kodi 19 support."""
+    tag = list_item.getVideoInfoTag()
+    if not hasattr(tag, "setTitle"):
+        list_item.setInfo("video", info)
+        return
+
+    setters = {
+        "title": tag.setTitle,
+        "plot": tag.setPlot,
+        "plotoutline": tag.setPlotOutline,
+        "duration": tag.setDuration,
+        "aired": tag.setFirstAired,
+    }
+    for key, value in info.items():
+        if value is not None:
+            setters[key](value)
+
+
 class MenuBuilder:
     """Handles menu-related functionality for the plugin."""
 
@@ -574,8 +593,8 @@ class MenuBuilder:
         kodi_date_string = dto.strftime("%Y-%m-%d") if dto else None
         label = title or urn
         list_item = xbmcgui.ListItem(label=label)
-        list_item.setInfo(
-            "video",
+        _set_video_info(
+            list_item,
             {
                 "title": title,
                 "plot": description or lead,
@@ -671,8 +690,8 @@ class MenuBuilder:
         kodi_date_string = dto.strftime("%Y-%m-%d") if dto else None
 
         list_item = xbmcgui.ListItem(label=title)
-        list_item.setInfo(
-            "video",
+        _set_video_info(
+            list_item,
             {
                 "title": title,
                 "plot": description or lead,
@@ -872,7 +891,7 @@ class MenuBuilder:
             image = utils.try_get(pitem, "imageUrl")
             subtitle = utils.try_get(pitem, "subtitle")
             list_item = xbmcgui.ListItem(label=name)
-            list_item.setInfo("video", {"plotoutline": subtitle})
+            _set_video_info(list_item, {"plotoutline": subtitle})
             list_item.setArt({"thumb": image, "fanart": image})
             url = self.srgssr.build_url(mode=100, name=media_urn)
             xbmcplugin.addDirectoryItem(
