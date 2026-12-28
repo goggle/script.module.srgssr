@@ -728,10 +728,7 @@ class MenuBuilder:
         xbmcplugin.addDirectoryItem(self.handle, url, list_item, isFolder=is_folder)
 
     def build_dates_overview_menu(self):
-        """
-        Builds the menu containing the folders for episodes of
-        the last 10 days.
-        """
+        """Builds episode folders for today and the previous six days."""
         self.srgssr.log("build_dates_overview_menu")
 
         def folder_name(dato):
@@ -772,37 +769,9 @@ class MenuBuilder:
                 handle=self.handle, url=purl, listitem=list_item, isFolder=True
             )
 
-        choose_item = xbmcgui.ListItem(label=self.srgssr.language(30071))  # Choose date
-        choose_item.setArt({"thumb": self.srgssr.icon, "fanart": self.srgssr.fanart})
-        purl = self.srgssr.build_url(mode=25)
-        xbmcplugin.addDirectoryItem(
-            handle=self.handle, url=purl, listitem=choose_item, isFolder=True
-        )
-
     def pick_date(self):
-        """
-        Opens a date choosing dialog and lets the user input a date.
-        Redirects to the date menu of the chosen date.
-        In case of failure or abortion redirects to the date
-        overview menu.
-        """
-        date_picker = xbmcgui.Dialog().numeric(
-            1, self.srgssr.language(30071), None
-        )  # Choose date
-        if date_picker is not None:
-            date_elems = date_picker.split("/")
-            try:
-                day = int(date_elems[0])
-                month = int(date_elems[1])
-                year = int(date_elems[2])
-                chosen_date = datetime.date(year, month, day)
-                name = chosen_date.strftime("%d-%m-%Y")
-                self.build_date_menu(name)
-            except (ValueError, IndexError):
-                self.srgssr.log("pick_date: Invalid date chosen.")
-                self.build_dates_overview_menu()
-        else:
-            self.build_dates_overview_menu()
+        """Show recent dates for plugins that still route mode 25 here."""
+        self.build_dates_overview_menu()
 
     def build_date_menu(self, date_string):
         """
