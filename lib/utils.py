@@ -18,8 +18,29 @@
 # If not, see <http://www.gnu.org/licenses/>.
 
 import datetime
+import os
 import re
 import sys
+from urllib.parse import urlencode, urlparse
+
+
+SRG_IMAGE_SERVICE_URL = "https://il.srgssr.ch/images/"
+SRG_IMAGE_WIDTH = 960
+IMAGE_EXTENSIONS = {
+    ".apng",
+    ".bmp",
+    ".dds",
+    ".gif",
+    ".ico",
+    ".jpeg",
+    ".jpg",
+    ".pcx",
+    ".png",
+    ".tga",
+    ".tif",
+    ".tiff",
+    ".webp",
+}
 
 
 def try_get(dictionary, keys, data_type=str, default=""):
@@ -364,3 +385,28 @@ def generate_unique_list(input, unique_key):
                 unique_keys.append(elem[unique_key])
                 output.append(elem)
     return output
+
+
+def normalize_image_url(url):
+    """
+    Route extensionless download-media.*.ch image URLs through the SRG SSR
+    image service so Kodi receives an image/jpeg Content-Type.
+
+    download-media.srf.ch serves extensionless JPEG assets with
+    Content-Type: binary/octet-stream, which Kodi's texture cache rejects
+    without a picture file extension. URLs that already have a standard
+    image extension or come from other hosts are returned unchanged.
+    """
+    if not url or not isinstance(url, str):
+        return url
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https"):
+        return url
+    host = (parsed.hostname or "").lower()
+    if not (host.startswith("download-media.") and host.endswith(".ch")):
+        return url
+    _, ext = os.path.splitext(parsed.path)
+    if ext.lower() in IMAGE_EXTENSIONS:
+        return url
+    query = urlencode({"imageUrl": url, "format": "jpg", "width": SRG_IMAGE_WIDTH})
+    return f"{SRG_IMAGE_SERVICE_URL}?{query}"
