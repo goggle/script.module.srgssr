@@ -418,8 +418,12 @@ class MenuBuilder:
             )
             return
 
-        show_image_url = utils.try_get(json_response, ["show", "imageUrl"])
-        show_poster_image_url = utils.try_get(json_response, ["show", "posterImageUrl"])
+        show_image_url = utils.normalize_image_url(
+            utils.try_get(json_response, ["show", "imageUrl"])
+        )
+        show_poster_image_url = utils.normalize_image_url(
+            utils.try_get(json_response, ["show", "posterImageUrl"])
+        )
 
         json_chapter_list = utils.try_get(
             json_response, "chapterList", data_type=list, default=[]
@@ -561,10 +565,16 @@ class MenuBuilder:
         if valid_to:
             expiry = self.srgssr.language(30126) % valid_to.strftime("%d.%m.%Y %H:%M")
             description = "\n".join(filter(None, (f"[{expiry}]", description or lead)))
-        image_url = utils.try_get(data, "imageUrl")
-        poster_image_url = utils.try_get(data, "posterImageUrl")
-        show_image_url = utils.try_get(data, ["show", "imageUrl"])
-        show_poster_image_url = utils.try_get(data, ["show", "posterImageUrl"])
+        image_url = utils.normalize_image_url(utils.try_get(data, "imageUrl"))
+        poster_image_url = utils.normalize_image_url(
+            utils.try_get(data, "posterImageUrl")
+        )
+        show_image_url = utils.normalize_image_url(
+            utils.try_get(data, ["show", "imageUrl"])
+        )
+        show_poster_image_url = utils.normalize_image_url(
+            utils.try_get(data, ["show", "posterImageUrl"])
+        )
         duration = utils.try_get(data, "duration", int, default=None)
         if duration:
             duration //= 1000
@@ -659,6 +669,10 @@ class MenuBuilder:
         # RTS image links have a strange appendix '/16x9'.
         # This needs to be removed from the URL:
         image_url = re.sub(r"/\d+x\d+", "", image_url)
+        image_url = utils.normalize_image_url(image_url)
+        poster_image_url = utils.normalize_image_url(poster_image_url)
+        show_image_url = utils.normalize_image_url(show_image_url)
+        show_poster_image_url = utils.normalize_image_url(show_poster_image_url)
 
         duration = utils.try_get(json_entry, "duration", data_type=int, default=None)
         if duration:
@@ -833,7 +847,7 @@ class MenuBuilder:
             name = utils.try_get(channel, "title")
             if not name:
                 continue
-            image = utils.try_get(channel, "imageUrl")
+            image = utils.normalize_image_url(utils.try_get(channel, "imageUrl"))
             list_item = xbmcgui.ListItem(label=name)
             list_item.setProperty("IsPlayable", "false")
             list_item.setArt({"thumb": image, "fanart": image})
@@ -869,7 +883,7 @@ class MenuBuilder:
                 continue
             already_seen.add(media_urn)
             name = utils.try_get(pitem, "title")
-            image = utils.try_get(pitem, "imageUrl")
+            image = utils.normalize_image_url(utils.try_get(pitem, "imageUrl"))
             subtitle = utils.try_get(pitem, "subtitle")
             list_item = xbmcgui.ListItem(label=name)
             list_item.setInfo("video", {"plotoutline": subtitle})
