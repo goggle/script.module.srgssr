@@ -114,23 +114,20 @@ class Player:
                 break
 
             if utils.try_get(resource, "protocol") in ("HLS", "HLS-DVR"):
-                for key in ("SD", "HD"):
-                    if utils.try_get(resource, "quality") == key:
-                        stream_urls[key] = utils.try_get(resource, "url")
+                quality = utils.try_get(resource, "quality")
+                url = utils.try_get(resource, "url")
+                if quality in stream_urls and url:
+                    stream_urls[quality] = url
 
         if drm:
             self.play_drm(urn, title, resource_list)
             return
 
-        if not stream_urls["SD"] and not stream_urls["HD"]:
+        stream_url = stream_urls["HD"] or stream_urls["SD"]
+        if not stream_url:
             self.srgssr.log("play_video: no stream URL found.")
             return
 
-        stream_url = (
-            stream_urls["HD"]
-            if (stream_urls["HD"] and self.srgssr.prefer_hd) or not stream_urls["SD"]
-            else stream_urls["SD"]
-        )
         self.srgssr.log(f"play_video, stream_url = {stream_url}")
 
         auth_url = self.srgssr.get_auth_url(stream_url)
@@ -191,7 +188,6 @@ class Player:
 
     def play_drm(self, urn, title, resource_list):
         self.srgssr.log(f"play_drm: urn = {urn}")
-        preferred_quality = "HD" if self.srgssr.prefer_hd else "SD"
         resource_data = {
             "url": "",
             "lic_url": "",
@@ -207,9 +203,11 @@ class Player:
                 for item in drmlist:
                     if utils.try_get(item, "type") == "WIDEVINE":
                         lic_url = utils.try_get(item, "licenseUrl")
+                        if not lic_url:
+                            continue
                         resource_data["url"] = url
                         resource_data["lic_url"] = lic_url
-            if resource_data["lic_url"] and quality == preferred_quality:
+            if lic_url and quality == "HD":
                 break
 
         if not resource_data["url"] or not resource_data["lic_url"]:
