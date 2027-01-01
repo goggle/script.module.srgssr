@@ -90,7 +90,6 @@ class SRGSSR:
 
         # Plugin options
         self.debug = self.get_boolean_setting("Enable_Debugging")
-        self.prefer_hd = self.get_boolean_setting("Prefer_HD")
 
         # Special files:
         self.fname_favourite_shows = FAVOURITE_SHOWS_FILENAME
